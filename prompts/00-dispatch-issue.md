@@ -34,6 +34,28 @@ Implementar issue #4 de toolbox-plugins
 
 ---
 
+### Para o repositório `toolbox-release` (Publicador Local):
+```text
+release #127
+```
+ou
+```text
+toolbox-release #127
+```
+
+---
+
+### Para o repositório `toolbox-automation` (Automação e Governança):
+```text
+automation #32
+```
+ou
+```text
+toolbox-automation #32
+```
+
+---
+
 ## 🎯 2. Formatos com Contexto ou Restrições Adicionais
 
 Quando você quiser direcionar o foco da implementação:
@@ -60,8 +82,8 @@ plugins #2: criar novo plugin com suporte ao protocolo IPC v1.0.
 
 Você pode listar as issues abertas dos repositórios e obter os prompts gerados automaticamente executando:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/get-issues.ps1
+```bash
+python3 scripts/tb_auto.py issues
 ```
 
 O script listará as issues ativas no GitHub/Kanban e gerará os prompts prontos para copiar e colar na conversa.

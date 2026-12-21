@@ -8,11 +8,10 @@ Executar as modificações de código e documentação estritamente autorizadas 
 ## Regras Obrigatórias
 1. **Fidelidade ao plano**: Não adicione alterações fora do escopo aprovado.
 2. **Preservação de código existente**: Preserve comentários, formatações e funções adjacentes não relacionadas.
-3. **Não executar ações externas**: Não execute `git push`, deploy ou publicação de pacotes nesta etapa.
+3. **Entrega pós-validação**: Execute `git push`, `gh pr create` e movimentação do card apenas na etapa de encerramento (após validação verde); nunca execute `merge`, `tag`, `release` ou `deploy`.
 4. **Tratamento de erros e integridade**: Escreva código modular com tratamento defensivo de exceções.
 5. **Aderência às skills técnicas especializadas**:
-   - No **`toolbox` (Frontend React)**: Consultar `react-best-practices` (evitar waterfalls assíncronos, otimizar bundle size e renderizações).
-   - No **`toolbox` (TypeScript)**: Consultar `typescript-expert` (tipagem rigorosa, sem `any`, aderência ao tooling).
+   - No **`toolbox` (Frontend React + TS + Tauri)**: Consultar `toolbox-react-tauri` (evitar waterfalls assíncronos, otimizar bundle, tipagem estrita e IPC seguro — sem regras de Next.js).
    - No **Python (`toolbox-plugins`, `toolbox-release`, `toolbox-automation`)**: Adotar padrões de teste estruturados segundo `pytest-skill`.
 
 ## Saída Esperada

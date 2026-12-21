@@ -82,5 +82,39 @@ def test_agents_md_prompt_diet_and_token_conservation() -> None:
     assert "docs/design-system-tokens.md" in content
     assert "Governança Sob Demanda do Graphify" in content
     assert "Fluxo Obrigatório de Execução" in content
+    assert "feat/issue-<num>-<slug>" in content
+
+
+def test_agents_readme_and_approval_policy_have_no_empty_sections() -> None:
+    """Garante que agents/README.md e policies/approval-policy.md não tenham seções vazias."""
+    for rel_path in ("agents/README.md", "policies/approval-policy.md"):
+        doc = ROOT_DIR / rel_path
+        lines = doc.read_text(encoding="utf-8").splitlines()
+        for idx, line in enumerate(lines):
+            if line.startswith("## "):
+                next_non_empty = next(
+                    (l.strip() for l in lines[idx + 1 :] if l.strip()),
+                    "",
+                )
+                assert next_non_empty and not next_non_empty.startswith("## "), (
+                    f"Seção vazia encontrada em {rel_path}: '{line}'"
+                )
+
+
+def test_prompts_have_no_hardcoded_windows_paths() -> None:
+    """Garante que prompts/ não contenham caminhos Windows fixos."""
+    offenders = []
+    for path in (ROOT_DIR / "prompts").glob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        if "C:\\tools" in text or "C:/tools" in text:
+            offenders.append(path.name)
+    assert offenders == [], f"Caminhos Windows hardcoded em prompts/: {offenders}"
+
+
+def test_graphifyignore_excludes_ai_dirs_and_secrets() -> None:
+    """Valida que .graphifyignore cobre diretórios de IA, issues, backups e segredos."""
+    gi = (ROOT_DIR / ".graphifyignore").read_text(encoding="utf-8")
+    for required in (".agents/", ".claude/", ".codebuddy/", ".cursor/", ".gemini/", ".kiro/", ".issues/", ".toolbox_backup/", ".env", "*.zip", ".venv/"):
+        assert required in gi, f"Padrão obrigatório ausente em .graphifyignore: {required}"
 
 
