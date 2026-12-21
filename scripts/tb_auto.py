@@ -65,7 +65,9 @@ def main() -> int:
 
     # 6. graph
     graph_p = subparsers.add_parser("graph", help="Governança segura e análise de impacto do Graphify")
-    graph_p.add_argument("--build-graph", action="store_true", help="Gera grafo seguro")
+    graph_p.add_argument("--repo", default=None, help="Caminho do repositório alvo (default: toolbox-automation)")
+    graph_p.add_argument("--build-graph", action="store_true", help="Executa graphify update com validação prévia")
+    graph_p.add_argument("--dry-run", action="store_true", help="Simula execução sem alterar artefatos")
     graph_p.add_argument("--impact-analysis", action="store_true", help="Análise de impacto somente leitura")
     graph_p.add_argument("--target-file", help="Arquivo alvo para análise")
     graph_p.add_argument("--json", action="store_true")
@@ -97,6 +99,7 @@ def main() -> int:
     pack_p.add_argument("--dir", required=True, help="Diretório alvo a empacotar")
     pack_p.add_argument("--output", default=None, help="Caminho do arquivo Markdown de saída")
     pack_p.add_argument("--max-tokens", type=int, default=32000, help="Limite máximo de tokens")
+    pack_p.add_argument("--json", action="store_true", help="Retorna apenas metadados em formato JSON")
     # 10. audit-plugins
     audit_p = subparsers.add_parser("audit-plugins", help="Audita conformidade dos plugins (5 regras de UX/UI e sincronização da UI compartilhada)")
     audit_p.add_argument("--root", help="Caminho explícito para a pasta raiz de toolbox-plugins")
@@ -111,6 +114,30 @@ def main() -> int:
     sync_p.add_argument("--check", "--dry-run", action="store_true", help="Apenas verifica conformidade sem alterar arquivos (exit 1 em divergência)")
     sync_p.add_argument("--verbose", action="store_true", help="Exibe detalhes de todos os arquivos processados")
     sync_p.add_argument("--json", action="store_true", help="Retorna resultado em formato JSON")
+
+    # 12. lint-ui
+    lint_ui_p = subparsers.add_parser("lint-ui", help="Executa linter de UI e contraste WCAG AA (Material Design 3)")
+    lint_ui_p.add_argument("--dir", "-d", default=".", help="Diretório a ser analisado")
+
+    # 13. sync-tokens
+    subparsers.add_parser("sync-tokens", help="Sincroniza Design Tokens M3 do toolbox para os templates")
+
+    # 14. sync-docs
+    sync_docs_p = subparsers.add_parser("sync-docs", help="Sincroniza documentação dos plugins com o site Astro")
+    sync_docs_p.add_argument("--force", action="store_true", help="Força recriação de todas as páginas")
+    sync_docs_p.add_argument("--check", action="store_true", help="Apenas verifica alterações sem gravar")
+
+    # 15. batch-release
+    batch_p = subparsers.add_parser("batch-release", help="Orquestra release em lote e notificação de issues")
+    batch_p.add_argument("--repo", required=True, choices=["toolbox", "toolbox-plugins", "toolbox-release", "toolbox-automation"])
+    batch_p.add_argument("--version", required=True)
+    batch_p.add_argument("--from-ref", default=None)
+    batch_p.add_argument("--to-ref", default="HEAD")
+    batch_p.add_argument("--issues", default="")
+    batch_p.add_argument("--no-notify", action="store_true")
+    batch_p.add_argument("--no-close", action="store_true")
+    batch_p.add_argument("--label", default="status: released")
+    batch_p.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args()
 
@@ -179,8 +206,12 @@ def main() -> int:
     elif args.command == "graph":
         import update_graph
         sys.argv = ["update_graph.py"]
+        if args.repo:
+            sys.argv.extend(["--repo", args.repo])
         if args.build_graph:
             sys.argv.append("--build-graph")
+        if args.dry_run:
+            sys.argv.append("--dry-run")
         if args.impact_analysis:
             sys.argv.append("--impact-analysis")
         if args.target_file:
@@ -249,6 +280,46 @@ def main() -> int:
         if args.json:
             argv.append("--json")
         return sync_plugins_ui.main(argv)
+
+    elif args.command == "lint-ui":
+        import lint_ui_tokens
+        sys.argv = ["lint_ui_tokens.py", "--dir", args.dir]
+        return lint_ui_tokens.main()
+
+    elif args.command == "sync-tokens":
+        import sync_tokens
+        return 0 if sync_tokens.sync_tokens() else 1
+
+    elif args.command == "sync-docs":
+        import sync_plugin_docs
+        sys.argv = ["sync_plugin_docs.py"]
+        if args.force:
+            sys.argv.append("--force")
+        if args.check:
+            sys.argv.append("--check")
+        return sync_plugin_docs.main() or 0
+
+    elif args.command == "batch-release":
+        import orchestrate_batch_release
+        sys.argv = [
+            "orchestrate_batch_release.py",
+            "--repo", args.repo,
+            "--version", args.version,
+            "--to-ref", args.to_ref,
+        ]
+        if args.from_ref:
+            sys.argv.extend(["--from-ref", args.from_ref])
+        if args.issues:
+            sys.argv.extend(["--issues", args.issues])
+        if args.no_notify:
+            sys.argv.append("--no-notify")
+        if args.no_close:
+            sys.argv.append("--no-close")
+        if args.label:
+            sys.argv.extend(["--label", args.label])
+        if args.dry_run:
+            sys.argv.append("--dry-run")
+        return orchestrate_batch_release.main() or 0
 
     return 0
 

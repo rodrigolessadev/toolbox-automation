@@ -6,12 +6,37 @@ Fornece resolução dinâmica de caminhos, execução de comandos do sistema e f
 
 from __future__ import annotations
 
+import fnmatch
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+
+DEFAULT_PROTECTED_PATTERNS: Tuple[str, ...] = (
+    "**/.env",
+    "**/.env.*",
+    "**/*.key",
+    "**/*.pem",
+    "**/*.p12",
+    "**/*.pfx",
+    "**/secrets/**",
+    "**/credentials/**",
+    "**/config.json",
+    "**/local-projects.yaml",
+    "**/local-projects.local.yaml",
+    "**/release.config.json",
+    "**/.mcp.json",
+)
+
+ALLOWED_ENV_TEMPLATES: Tuple[str, ...] = (
+    ".env.example",
+    ".env.sample",
+    ".env.template",
+)
 
 
 class Colors:
@@ -70,6 +95,93 @@ def get_project_path(project_name: str) -> Path:
     return (root / project_name).resolve()
 
 
+def _pattern_to_regex(pattern: str) -> re.Pattern[str]:
+    """Converte um padrão glob POSIX (suportando **) em regex segura."""
+    norm = pattern.replace("\\", "/").strip()
+    if norm.startswith("./"):
+        norm = norm[2:]
+
+    regex_parts: List[str] = ["^"]
+    i = 0
+    length = len(norm)
+    while i < length:
+        if norm[i : i + 3] == "**/":
+            regex_parts.append("(?:.*/)?")
+            i += 3
+        elif norm[i : i + 2] == "**":
+            regex_parts.append(".*")
+            i += 2
+        elif norm[i] == "*":
+            regex_parts.append("[^/]*")
+            i += 1
+        elif norm[i] == "?":
+            regex_parts.append("[^/]")
+            i += 1
+        else:
+            regex_parts.append(re.escape(norm[i]))
+            i += 1
+    regex_parts.append("$")
+    return re.compile("".join(regex_parts), re.IGNORECASE)
+
+
+def load_protected_patterns(config_path: Optional[Path] = None) -> List[str]:
+    """Carrega padrões protegidos de config/protected-paths.yaml combinados aos padrões padrão."""
+    patterns: List[str] = list(DEFAULT_PROTECTED_PATTERNS)
+    if config_path is None:
+        config_path = Path(__file__).resolve().parent.parent / "config" / "protected-paths.yaml"
+
+    if config_path.is_file():
+        try:
+            import yaml
+
+            data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+            yaml_patterns = data.get("protected_patterns", [])
+            if isinstance(yaml_patterns, list):
+                for item in yaml_patterns:
+                    if isinstance(item, str) and item.strip() and item not in patterns:
+                        patterns.append(item.strip())
+        except Exception as exc:
+            print(f"[AVISO] Falha ao ler {config_path}: {exc}", file=sys.stderr)
+
+    return patterns
+
+
+def is_protected_path(
+    path_to_check: Union[str, Path],
+    patterns: Optional[List[str]] = None,
+) -> bool:
+    """Verifica se um caminho corresponde a um arquivo ou diretório protegido/sensível."""
+    raw = str(path_to_check).replace("\\", "/").strip()
+    if not raw:
+        return False
+
+    # Remove prefixo ./ repetido e barra final para checagem consistente
+    while raw.startswith("./"):
+        raw = raw[2:]
+    normalized = raw.rstrip("/")
+    basename = normalized.rsplit("/", 1)[-1].lower()
+    parts = [p.lower() for p in normalized.split("/") if p]
+
+    # Templates públicos de exemplo são permitidos
+    if basename in ALLOWED_ENV_TEMPLATES:
+        return False
+
+    # Diretórios de segredos propriamente ditos (ex.: "secrets", "app/credentials")
+    if basename in ("secrets", "credentials"):
+        return True
+
+    active_patterns = patterns if patterns is not None else load_protected_patterns()
+    for pattern in active_patterns:
+        regex = _pattern_to_regex(pattern)
+        if regex.match(normalized):
+            return True
+        if pattern.startswith("**/") and fnmatch.fnmatch(basename, pattern[3:].lower()):
+            return True
+
+    # Garante bloqueio se qualquer segmento for 'secrets' ou 'credentials'
+    return "secrets" in parts or "credentials" in parts
+
+
 def get_gh_executable() -> str:
     """Localiza o executável gh no PATH do sistema ou no diretório padrão local."""
     gh_path = shutil.which("gh")
@@ -94,8 +206,10 @@ def run_command(
     """Executa um comando de forma agnóstica a SO, garantindo PATH correto."""
     merged_env = os.environ.copy()
     local_bin = str(Path.home() / ".local" / "bin")
-    if local_bin not in merged_env.get("PATH", ""):
-        merged_env["PATH"] = f"{local_bin}:{merged_env.get('PATH', '')}"
+    current_path = merged_env.get("PATH", "")
+    path_entries = current_path.split(os.pathsep) if current_path else []
+    if local_bin not in path_entries:
+        merged_env["PATH"] = f"{local_bin}{os.pathsep}{current_path}" if current_path else local_bin
 
     if env:
         merged_env.update(env)

@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from common_utils import Colors, detect_workspace_root, print_color
+from common_utils import Colors, detect_workspace_root, is_protected_path, load_protected_patterns, print_color
 
 
 def search_python_ast(file_path: Path, symbol: str, sym_type: str = "all") -> List[Dict[str, Any]]:
@@ -25,7 +25,11 @@ def search_python_ast(file_path: Path, symbol: str, sym_type: str = "all") -> Li
     try:
         content = file_path.read_text(encoding="utf-8", errors="ignore")
         tree = ast.parse(content, filename=str(file_path))
-    except Exception:
+    except SyntaxError as exc:
+        print(f"[AVISO] Erro de sintaxe ao analisar {file_path}: {exc}", file=sys.stderr)
+        return results
+    except OSError as exc:
+        print(f"[AVISO] Falha de leitura em {file_path}: {exc}", file=sys.stderr)
         return results
 
     symbol_lower = symbol.lower()
@@ -104,8 +108,8 @@ def run_ast_grep_if_available(search_dir: Path, pattern: str) -> Optional[List[D
                     "details": item.get("text", "").strip(),
                 })
             return formatted
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[AVISO] Falha ao executar ast-grep: {exc}", file=sys.stderr)
     return None
 
 
@@ -117,12 +121,42 @@ def search_symbols(search_dir: Path, symbol: str, sym_type: str = "all", pattern
             return sg_results
 
     results: List[Dict[str, Any]] = []
-    ignored_dirs = {".git", ".venv", "venv", "node_modules", "__pycache__", "graphify-out", ".pytest_cache"}
+    ignored_dirs = {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        "__pycache__",
+        "graphify-out",
+        ".pytest_cache",
+        "dist",
+        "build",
+        "target",
+        "coverage",
+        ".agents",
+        ".claude",
+        ".codebuddy",
+        ".cursor",
+        ".gemini",
+        ".kiro",
+        ".qoder",
+        "secrets",
+        "credentials",
+    }
+    protected_patterns = load_protected_patterns()
 
     for root, dirs, files in os.walk(search_dir):
-        dirs[:] = [d for d in dirs if d not in ignored_dirs]
+        root_path = Path(root)
+        dirs[:] = [
+            d for d in dirs
+            if d not in ignored_dirs
+            and not is_protected_path((root_path / d).relative_to(search_dir), protected_patterns)
+        ]
         for f in files:
-            file_path = Path(root) / f
+            file_path = root_path / f
+            rel_path = file_path.relative_to(search_dir)
+            if is_protected_path(rel_path, protected_patterns):
+                continue
             if file_path.suffix == ".py":
                 file_matches = search_python_ast(file_path, symbol, sym_type)
                 results.extend(file_matches)

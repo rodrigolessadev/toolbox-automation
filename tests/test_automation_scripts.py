@@ -108,12 +108,115 @@ def test_load_context(tmp_path):
     assert res_ok["missing_count"] == 0
 
 
-def test_update_graph_security():
-    """Valida as regras de segurança e proteção de caminhos do Graphify."""
-    assert update_graph.is_protected_path(".env") is True
-    assert update_graph.is_protected_path("config/secrets/api.key") is True
-    assert update_graph.is_protected_path("certs/client.pem") is True
-    assert update_graph.is_protected_path("scripts/common_utils.py") is False
+@pytest.mark.parametrize(
+    "path_str,expected",
+    [
+        (".env", True),
+        (".env.local", True),
+        (".env.example", False),
+        ("config/secrets/api.key", True),
+        ("certs/client.pem", True),
+        ("config.json", True),
+        ("local-projects.yaml", True),
+        ("release.config.json", True),
+        (".mcp.json", True),
+        ("scripts/common_utils.py", False),
+        ("scripts/env_helper.py", False),
+        ("ui/keyboard.js", False),
+    ],
+)
+def test_update_graph_security(path_str, expected):
+    """Valida as regras de segurança e proteção de caminhos sem falsos positivos."""
+    assert update_graph.is_protected_path(path_str) is expected
+
+
+def test_update_graph_impact_analysis_skips_protected(tmp_path):
+    """Garante que a análise de impacto nunca lê arquivos protegidos."""
+    target = tmp_path / "target_mod.py"
+    target.write_text("# target", encoding="utf-8")
+    ref_file = tmp_path / "consumer.py"
+    ref_file.write_text("import target_mod.py", encoding="utf-8")
+    env_file = tmp_path / ".env"
+    env_file.write_text("REF=target_mod.py", encoding="utf-8")
+
+    result = update_graph.run_impact_analysis(target, tmp_path)
+    assert "consumer.py" in result["referencing_files"]
+    assert ".env" not in result["referencing_files"]
+
+
+def test_update_graph_build_preserves_manifest_in_dry_run(tmp_path, monkeypatch):
+    """Garante que --build-graph nunca sobrescreve graphify-out/manifest.json com stub."""
+    graph_dir = tmp_path / "graphify-out"
+    graph_dir.mkdir()
+    manifest = graph_dir / "manifest.json"
+    original = '{"real_hash": "abc123"}'
+    manifest.write_text(original, encoding="utf-8")
+
+    monkeypatch.setattr(update_graph, "find_graphify_executable", lambda: "/usr/bin/graphify")
+    old_argv = sys.argv
+    try:
+        sys.argv = ["update_graph.py", "--repo", str(tmp_path), "--build-graph", "--dry-run", "--json"]
+        code = update_graph.main()
+    finally:
+        sys.argv = old_argv
+
+    assert code == 0
+    assert manifest.read_text(encoding="utf-8") == original
+
+
+def test_common_utils_run_command_uses_os_pathsep(monkeypatch):
+    """Garante que run_command usa os.pathsep ao prependar ~/.local/bin no PATH."""
+    import common_utils
+
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        captured["env"] = kwargs.get("env", {})
+        class Dummy:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+        return Dummy()
+
+    monkeypatch.setattr(common_utils.subprocess, "run", fake_run)
+    monkeypatch.setenv("PATH", "/usr/bin")
+    common_utils.run_command(["echo", "ok"])
+    expected_prefix = f"{Path.home() / '.local' / 'bin'}{os.pathsep}/usr/bin"
+    assert captured["env"]["PATH"] == expected_prefix
+
+
+def test_init_task_anchors_agent_paths_to_automation_root(tmp_path, monkeypatch):
+    """Garante que init_task grava requests e checkpoints em toolbox-automation/.agent mesmo fora do CWD."""
+    import init_task
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        init_task,
+        "fetch_issue_data",
+        lambda repo, issue_number, owner="rodrigolessadev": {
+            "number": issue_number,
+            "title": "Test anchor",
+            "body": "Body",
+            "labels": [],
+        },
+    )
+
+    automation_root = Path(init_task.__file__).resolve().parent.parent
+    req_file = automation_root / ".agent" / "requests" / "TASK-toolbox-99999.json"
+    cp_file = automation_root / ".agent" / "checkpoints" / "TASK-toolbox-99999.json"
+
+    old_argv = sys.argv
+    try:
+        sys.argv = ["init_task.py", "--repo", "toolbox", "--issue", "99999", "--no-branch", "--json"]
+        code = init_task.main()
+        assert code == 0
+        assert not (tmp_path / ".agent").exists()
+        assert req_file.is_file()
+        assert cp_file.is_file()
+    finally:
+        sys.argv = old_argv
+        req_file.unlink(missing_ok=True)
+        cp_file.unlink(missing_ok=True)
 
 
 def test_update_graph_within_repo(tmp_path):

@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
-from common_utils import Colors, print_color
+from common_utils import Colors, is_protected_path, load_protected_patterns, print_color
 
 
 IGNORED_DIRS: Set[str] = {
@@ -32,6 +32,15 @@ IGNORED_DIRS: Set[str] = {
     ".vscode",
     ".idea",
     "graphify-out",
+    ".agents",
+    ".claude",
+    ".codebuddy",
+    ".cursor",
+    ".gemini",
+    ".kiro",
+    ".qoder",
+    "secrets",
+    "credentials",
 }
 
 IGNORED_EXTENSIONS: Set[str] = {
@@ -66,14 +75,31 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
-def build_directory_tree(dir_path: Path, prefix: str = "") -> str:
-    """Gera uma representação textual da árvore de diretórios."""
+def build_directory_tree(
+    dir_path: Path,
+    prefix: str = "",
+    base_dir: Optional[Path] = None,
+    protected_patterns: Optional[List[str]] = None,
+) -> str:
+    """Gera uma representação textual da árvore de diretórios omitindo protegidos."""
+    root_dir = base_dir or dir_path
+    patterns = protected_patterns if protected_patterns is not None else load_protected_patterns()
     lines: List[str] = []
     try:
-        entries = sorted(
-            [e for e in dir_path.iterdir() if e.name not in IGNORED_DIRS and e.suffix not in IGNORED_EXTENSIONS],
-            key=lambda x: (not x.is_dir(), x.name.lower()),
-        )
+        entries: List[Path] = []
+        for e in dir_path.iterdir():
+            if e.name in IGNORED_DIRS:
+                continue
+            if e.is_file() and e.suffix.lower() in IGNORED_EXTENSIONS:
+                continue
+            try:
+                rel = e.relative_to(root_dir)
+            except ValueError:
+                rel = e
+            if is_protected_path(rel, patterns):
+                continue
+            entries.append(e)
+        entries.sort(key=lambda x: (not x.is_dir(), x.name.lower()))
     except PermissionError:
         return f"{prefix}[Permissão negada]\n"
 
@@ -84,7 +110,7 @@ def build_directory_tree(dir_path: Path, prefix: str = "") -> str:
 
         if entry.is_dir():
             sub_prefix = f"{prefix}    " if is_last else f"{prefix}│   "
-            lines.append(build_directory_tree(entry, sub_prefix))
+            lines.append(build_directory_tree(entry, sub_prefix, root_dir, patterns))
 
     return "\n".join(filter(None, lines))
 
@@ -93,16 +119,38 @@ def pack_directory(
     target_dir: Path,
     include_extensions: Optional[List[str]] = None,
 ) -> Tuple[str, Dict[str, Any]]:
-    """Empacota os arquivos de código e texto do diretório alvo."""
+    """Empacota os arquivos de código e texto do diretório alvo excluindo caminhos protegidos."""
     packed_files: List[Dict[str, Any]] = []
+    skipped_protected: List[str] = []
     total_bytes = 0
+    protected_patterns = load_protected_patterns()
 
-    tree_str = f"{target_dir.name}/\n" + build_directory_tree(target_dir)
+    if is_protected_path(target_dir.name, protected_patterns):
+        raise ValueError(f"Diretório alvo protegido/sensível não pode ser empacotado: {target_dir}")
+
+    tree_str = f"{target_dir.name}/\n" + build_directory_tree(
+        target_dir, base_dir=target_dir, protected_patterns=protected_patterns
+    )
 
     for root, dirs, files in os.walk(target_dir):
-        dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
+        root_path = Path(root)
+        filtered_dirs: List[str] = []
+        for d in dirs:
+            if d in IGNORED_DIRS:
+                continue
+            rel_dir = (root_path / d).relative_to(target_dir)
+            if is_protected_path(rel_dir, protected_patterns):
+                skipped_protected.append(str(rel_dir))
+                continue
+            filtered_dirs.append(d)
+        dirs[:] = filtered_dirs
+
         for f in files:
-            file_path = Path(root) / f
+            file_path = root_path / f
+            rel_path = file_path.relative_to(target_dir)
+            if is_protected_path(rel_path, protected_patterns):
+                skipped_protected.append(str(rel_path))
+                continue
             if file_path.suffix.lower() in IGNORED_EXTENSIONS:
                 continue
 
@@ -111,10 +159,10 @@ def pack_directory(
 
             try:
                 content = file_path.read_text(encoding="utf-8", errors="ignore")
-            except Exception:
+            except Exception as exc:
+                print(f"[AVISO] Não foi possível ler {file_path}: {exc}", file=sys.stderr)
                 continue
 
-            rel_path = file_path.relative_to(target_dir)
             total_bytes += len(content.encode("utf-8"))
             packed_files.append({
                 "path": str(rel_path),
@@ -156,6 +204,7 @@ def pack_directory(
         "total_files": len(packed_files),
         "total_bytes": total_bytes,
         "estimated_tokens": total_tokens,
+        "skipped_protected": sorted(skipped_protected),
         "files_summary": [
             {"path": f["path"], "tokens": f["tokens_est"], "size": f["size_bytes"]}
             for f in packed_files
@@ -177,6 +226,10 @@ def main() -> int:
     if not target_path.exists() or not target_path.is_dir():
         print_color(f"[ERRO] Diretório não encontrado ou inválido: {target_path}", Colors.RED)
         return 1
+
+    if is_protected_path(target_path):
+        print_color(f"[REJEIÇÃO] Diretório alvo protegido ou confidencial: {target_path}", Colors.RED)
+        return 2
 
     markdown_pack, meta = pack_directory(target_path)
 

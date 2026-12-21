@@ -97,8 +97,9 @@ def main() -> int:
     slug = slugify(title)
     branch_name = f"{branch_prefix}/issue-{args.issue}-{slug}"
 
-    # 1. Salvar Request estruturado em .agent/requests/
-    requests_dir = Path(".agent/requests")
+    # 1. Salvar Request estruturado em toolbox-automation/.agent/requests/
+    automation_root = Path(__file__).resolve().parent.parent
+    requests_dir = automation_root / ".agent" / "requests"
     requests_dir.mkdir(parents=True, exist_ok=True)
     request_file = requests_dir / f"{task_id}.json"
 
@@ -118,7 +119,7 @@ def main() -> int:
     print_color(f"Requisição estruturada salva em: {request_file}", Colors.GREEN)
 
     # 2. Iniciar checkpoint
-    checkpoints_dir = Path(".agent/checkpoints")
+    checkpoints_dir = automation_root / ".agent" / "checkpoints"
     create_task_checkpoint(
         task_id=task_id,
         description=f"Issue #{args.issue} - {title}",
