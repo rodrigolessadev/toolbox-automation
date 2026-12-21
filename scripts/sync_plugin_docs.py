@@ -163,7 +163,7 @@ def sync_all_plugin_docs(force: bool = False, check_only: bool = False) -> Dict[
         except Exception:
             state_cache = {}
 
-    stats = {
+    stats: Dict[str, Any] = {
         "total_plugins": len(plugins_list),
         "created": [],
         "updated": [],

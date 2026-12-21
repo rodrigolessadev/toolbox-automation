@@ -18,7 +18,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -26,11 +26,16 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+detect_workspace_root: Optional[Callable[[], Path]] = None
 try:
-    from common_utils import detect_workspace_root
+    from common_utils import detect_workspace_root as _dwr
+
+    detect_workspace_root = _dwr
 except ImportError:
     try:
-        from scripts.common_utils import detect_workspace_root
+        from scripts.common_utils import detect_workspace_root as _dwr_fallback
+
+        detect_workspace_root = _dwr_fallback
     except ImportError:
         detect_workspace_root = None
 
@@ -253,8 +258,8 @@ def resolve_plugins_dir(explicit_root: Optional[str] = None) -> Tuple[Path, Opti
             plugins_dir = base / "plugins"
             catalog_file = base / "catalog.json"
     
-    shared_ui = plugins_dir / "shared" / "ui"
-    if not shared_ui.is_dir():
+    shared_ui: Optional[Path] = plugins_dir / "shared" / "ui"
+    if shared_ui and not shared_ui.is_dir():
         shared_ui = None
         
     return plugins_dir, (catalog_file if catalog_file.is_file() else None), shared_ui

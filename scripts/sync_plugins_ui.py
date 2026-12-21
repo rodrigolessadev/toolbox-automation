@@ -14,7 +14,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -22,11 +22,16 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+detect_workspace_root: Optional[Callable[[], Path]] = None
 try:
-    from common_utils import detect_workspace_root
+    from common_utils import detect_workspace_root as _dwr
+
+    detect_workspace_root = _dwr
 except ImportError:
     try:
-        from scripts.common_utils import detect_workspace_root
+        from scripts.common_utils import detect_workspace_root as _dwr_fallback
+
+        detect_workspace_root = _dwr_fallback
     except ImportError:
         detect_workspace_root = None
 

@@ -199,7 +199,7 @@ def main() -> int:
 
     for m in matches:
         try:
-            rel_file = Path(m["file"]).relative_to(workspace_root)
+            rel_file = str(Path(m["file"]).relative_to(workspace_root))
         except Exception:
             rel_file = Path(m["file"]).name
 

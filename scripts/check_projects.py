@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 from common_utils import Colors, detect_workspace_root, print_color
 
 
-PROJECTS_DEF = [
+PROJECTS_DEF: List[Dict[str, Any]] = [
     {"name": "toolbox-automation", "required": True},
     {"name": "toolbox", "required": True},
     {"name": "toolbox-plugins", "required": True},
