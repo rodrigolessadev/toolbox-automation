@@ -62,4 +62,5 @@ jobs:
         run: ruff check scripts/ tests/
 
       - name: Run mypy
-        run: mypy scripts/
+        working-directory: scripts
+        run: mypy --config-file ../pyproject.toml .
