@@ -17,6 +17,9 @@ secrets/
 credentials/
 
 # Arquivos temporários e logs
+.agent/checkpoints/
+.venv/
+venv/
 tmp/
 temp/
 .cache/
@@ -56,7 +59,6 @@ Thumbs.db
 .kiro/
 .qoder/
 .windsurfrules
-AGENTS.md
 CLAUDE.md
 CODEBUDDY.md
 GEMINI.md

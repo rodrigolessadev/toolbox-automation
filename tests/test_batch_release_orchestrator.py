@@ -122,3 +122,43 @@ def test_orchestrate_batch_release_with_mock_repo(tmp_path: Path, monkeypatch):
     assert 92 in result["issues_processed"]
     assert 99 in result["issues_processed"]
     assert len(result["notifications"]) == 3
+
+
+def test_no_hardcoded_windows_tools_paths_in_scripts_and_config():
+    """Garante ausência de caminhos hardcoded C:\\tools ou C:/tools em scripts/ e config/."""
+    offenders = []
+    for subdir in ("scripts", "config"):
+        target = AUTOMATION_ROOT / subdir
+        for path in target.rglob("*"):
+            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            content = path.read_text(encoding="utf-8", errors="ignore")
+            if "C:\\tools" in content or "C:/tools" in content:
+                offenders.append(str(path.relative_to(AUTOMATION_ROOT)))
+
+    assert offenders == [], f"Caminhos Windows hardcoded encontrados: {offenders}"
+
+
+def test_sync_plugin_docs_check_mode_is_read_only(tmp_path: Path, monkeypatch):
+    """Garante que sync_all_plugin_docs(check_only=True) não grava arquivos nem cache."""
+    import json
+    import sync_plugin_docs
+
+    plugins_repo = tmp_path / "toolbox-plugins"
+    (plugins_repo / "plugins" / "demo").mkdir(parents=True)
+    (plugins_repo / "plugins" / "demo" / "main.py").write_text("print('ok')", encoding="utf-8")
+    (plugins_repo / "catalog.json").write_text(
+        json.dumps({"plugins": [{"id": "demo", "name": "Demo", "version": "1.0.0"}]}),
+        encoding="utf-8",
+    )
+    site_dir = tmp_path / "site_content"
+    cache_file = tmp_path / ".plugin_docs_sync.json"
+
+    monkeypatch.setattr(sync_plugin_docs, "REPO_PLUGINS_DIR", plugins_repo)
+    monkeypatch.setattr(sync_plugin_docs, "SITE_CONTENT_DIR", site_dir)
+    monkeypatch.setattr(sync_plugin_docs, "STATE_CACHE_FILE", cache_file)
+
+    stats = sync_plugin_docs.sync_all_plugin_docs(check_only=True)
+    assert stats["created"] == ["demo"]
+    assert not site_dir.exists()
+    assert not cache_file.exists()

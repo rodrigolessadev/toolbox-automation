@@ -2,29 +2,30 @@ version: 1
 
 projects:
   toolbox-automation:
-    path: "C:/tools/toolbox-automation"
+    path: "${TOOLBOX_WORKSPACE_ROOT}/toolbox-automation"
     role: automation
     required: true
 
   toolbox:
-    path: "C:/tools/toolbox"
+    path: "${TOOLBOX_WORKSPACE_ROOT}/toolbox"
     role: product
     required: true
 
   toolbox-plugins:
-    path: "C:/tools/toolbox-plugins"
+    path: "${TOOLBOX_WORKSPACE_ROOT}/toolbox-plugins"
     role: plugins
     required: true
 
-  release-plugin:
-    path: "C:/tools/toolbox-plugins/plugins/release"
+  toolbox-release:
+    path: "${TOOLBOX_WORKSPACE_ROOT}/toolbox-release"
     role: internal_tool
     required: false
 
 authorized_roots:
-  - "C:/tools/toolbox-automation"
-  - "C:/tools/toolbox"
-  - "C:/tools/toolbox-plugins"
+  - "${TOOLBOX_WORKSPACE_ROOT}/toolbox-automation"
+  - "${TOOLBOX_WORKSPACE_ROOT}/toolbox"
+  - "${TOOLBOX_WORKSPACE_ROOT}/toolbox-plugins"
+  - "${TOOLBOX_WORKSPACE_ROOT}/toolbox-release"
 
 protected_patterns:
   - "**/.env"
@@ -35,6 +36,11 @@ protected_patterns:
   - "**/*.pfx"
   - "**/secrets/**"
   - "**/credentials/**"
+  - "**/config.json"
+  - "**/local-projects.yaml"
+  - "**/local-projects.local.yaml"
+  - "**/release.config.json"
+  - "**/.mcp.json"
 
 local_only:
   - config/local-projects.yaml

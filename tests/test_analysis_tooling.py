@@ -20,19 +20,23 @@ import pack_context
 
 
 def test_mcp_config_example_validity():
-    """Valida se o arquivo config/mcp_config.example.json possui sintaxe e schema JSON válidos."""
+    """Valida se config/mcp_config.example.json usa imagem oficial pinada sem token literal."""
     cfg_file = ROOT_DIR / "config" / "mcp_config.example.json"
     assert cfg_file.exists(), "config/mcp_config.example.json deve existir"
 
-    data = json.loads(cfg_file.read_text(encoding="utf-8"))
+    raw_text = cfg_file.read_text(encoding="utf-8")
+    assert "ghp_" not in raw_text, "Não deve conter placeholder de token literal ghp_ em JSON"
+    assert "@modelcontextprotocol/server-github" not in raw_text, "Pacote legado não deve ser referenciado"
+
+    data = json.loads(raw_text)
     assert "mcpServers" in data
     assert "github" in data["mcpServers"]
 
     gh_server = data["mcpServers"]["github"]
-    assert gh_server["command"] == "npx"
-    assert any("@modelcontextprotocol/server-github" in arg for arg in gh_server["args"])
-    assert "GITHUB_PERSONAL_ACCESS_TOKEN" in gh_server.get("env", {})
-    assert len(gh_server.get("authorized_repositories", [])) >= 3
+    assert gh_server["command"] == "docker"
+    assert any(arg.startswith("ghcr.io/github/github-mcp-server:v") for arg in gh_server["args"])
+    assert gh_server.get("env", {}).get("GITHUB_PERSONAL_ACCESS_TOKEN") == "${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+    assert len(gh_server.get("authorized_repositories", [])) >= 4
 
 
 def test_code_search_finds_classes_and_functions():
