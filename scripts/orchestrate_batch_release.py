@@ -21,6 +21,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from common_utils import get_project_path
+
 logging.basicConfig(
     level=logging.INFO,
     format="[%(asctime)s] [%(levelname)s] [%(name)s]: %(message)s",
@@ -31,20 +33,20 @@ logger = logging.getLogger("batch_release_orchestrator")
 ECOSYSTEM_REPOS = {
     "toolbox": {
         "full_name": "rodrigolessadev/toolbox",
-        "path": Path(r"C:\tools\toolbox-ecosystem\toolbox")
+        "path": get_project_path("toolbox"),
     },
     "toolbox-plugins": {
         "full_name": "rodrigolessadev/toolbox-plugins",
-        "path": Path(r"C:\tools\toolbox-ecosystem\toolbox-plugins")
+        "path": get_project_path("toolbox-plugins"),
     },
     "toolbox-release": {
         "full_name": "rodrigolessadev/toolbox-release",
-        "path": Path(r"C:\tools\toolbox-ecosystem\toolbox-release")
+        "path": get_project_path("toolbox-release"),
     },
     "toolbox-automation": {
         "full_name": "rodrigolessadev/toolbox-automation",
-        "path": Path(r"C:\tools\toolbox-ecosystem\toolbox-automation")
-    }
+        "path": get_project_path("toolbox-automation"),
+    },
 }
 
 

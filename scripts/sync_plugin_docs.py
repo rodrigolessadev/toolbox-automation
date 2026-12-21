@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Automação de Geração e Sincronização de Documentação de Plugins para o Site Astro.
-Site: https://toolbox-nine-phi.vercel.app/ (C:\\tools\\toolbox\\site)
-Origem: C:\\tools\\toolbox-plugins
+Site: https://toolbox-nine-phi.vercel.app/ (<workspace>/toolbox/site)
+Origem: <workspace>/toolbox-plugins
 """
 import argparse
 import hashlib
@@ -11,6 +11,8 @@ import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from common_utils import get_project_path
 
 if sys.platform == "win32":
     try:
@@ -22,9 +24,9 @@ if sys.platform == "win32":
         pass
 
 
-REPO_PLUGINS_DIR = Path(r"C:\tools\toolbox-plugins")
-SITE_CONTENT_DIR = Path(r"C:\tools\toolbox\site\src\content\plugins")
-STATE_CACHE_FILE = Path(r"C:\tools\toolbox-automation\.plugin_docs_sync.json")
+REPO_PLUGINS_DIR = get_project_path("toolbox-plugins")
+SITE_CONTENT_DIR = get_project_path("toolbox") / "site" / "src" / "content" / "plugins"
+STATE_CACHE_FILE = Path(__file__).resolve().parent.parent / ".plugin_docs_sync.json"
 
 
 def calculate_plugin_hash(plugin_dir: Path) -> str:
@@ -142,9 +144,10 @@ Para integrações via linha de comando ou automações externas, o plugin supor
     return frontmatter.strip() + "\n" + body.strip() + "\n"
 
 
-def sync_all_plugin_docs(force: bool = False) -> Dict[str, Any]:
+def sync_all_plugin_docs(force: bool = False, check_only: bool = False) -> Dict[str, Any]:
     """Sincroniza o catálogo e os plugins com as páginas de documentação do site."""
-    SITE_CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    if not check_only:
+        SITE_CONTENT_DIR.mkdir(parents=True, exist_ok=True)
     catalog_path = REPO_PLUGINS_DIR / "catalog.json"
     if not catalog_path.exists():
         raise FileNotFoundError(f"Catálogo não encontrado em {catalog_path}")
@@ -191,16 +194,20 @@ def sync_all_plugin_docs(force: bool = False) -> Dict[str, Any]:
 
         if not exists:
             # 1. Criar nova subpágina
-            doc_content = generate_doc_markdown(plugin, readme_text)
-            target_md.write_text(doc_content, encoding="utf-8")
+            if not check_only:
+                doc_content = generate_doc_markdown(plugin, readme_text)
+                target_md.write_text(doc_content, encoding="utf-8")
             stats["created"].append(p_id)
-            print(f"[CRIADO] Nova subpágina gerada: {p_id}.md")
+            prefix = "[PENDENTE-CRIAR]" if check_only else "[CRIADO]"
+            print(f"{prefix} Nova subpágina: {p_id}.md")
         elif force or current_hash != cached_hash or plugin.get("version") != cached_ver:
             # 2. Atualizar subpágina existente
-            doc_content = generate_doc_markdown(plugin, readme_text)
-            target_md.write_text(doc_content, encoding="utf-8")
+            if not check_only:
+                doc_content = generate_doc_markdown(plugin, readme_text)
+                target_md.write_text(doc_content, encoding="utf-8")
             stats["updated"].append(p_id)
-            print(f"[ATUALIZADO] Documentação sincronizada: {p_id}.md (v{plugin.get('version')})")
+            prefix = "[PENDENTE-ATUALIZAR]" if check_only else "[ATUALIZADO]"
+            print(f"{prefix} Documentação: {p_id}.md (v{plugin.get('version')})")
         else:
             stats["unchanged"].append(p_id)
 
@@ -210,26 +217,30 @@ def sync_all_plugin_docs(force: bool = False) -> Dict[str, Any]:
             "updated_at": plugin.get("updated_at", "")
         }
 
-    # Salvar cache de estado
-    STATE_CACHE_FILE.write_text(json.dumps(new_state_cache, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    # Salvar cache de estado apenas quando não estiver em modo --check
+    if not check_only:
+        STATE_CACHE_FILE.write_text(json.dumps(new_state_cache, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     return stats
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description="Sincronizador de Documentação de Plugins para o Site Astro.")
     parser.add_argument("--force", action="store_true", help="Força a recriação de todas as páginas.")
     parser.add_argument("--check", action="store_true", help="Apenas verifica se há alterações sem gravar.")
     args = parser.parse_args()
 
     print("🚀 Sincronizando documentação dos plugins...")
-    res = sync_all_plugin_docs(force=args.force)
+    res = sync_all_plugin_docs(force=args.force, check_only=args.check)
     print("\n--- Relatório de Sincronização ---")
     print(f"Total de Plugins: {res['total_plugins']}")
     print(f"Subpáginas Criadas: {len(res['created'])} -> {', '.join(res['created']) if res['created'] else 'Nenhuma'}")
     print(f"Subpáginas Atualizadas: {len(res['updated'])} -> {', '.join(res['updated']) if res['updated'] else 'Nenhuma'}")
     print(f"Subpáginas Inalteradas: {len(res['unchanged'])}")
+    if args.check and (res["created"] or res["updated"]):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
