@@ -29,9 +29,9 @@ try:
     detect_workspace_root = _dwr
 except ImportError:
     try:
-        from scripts.common_utils import detect_workspace_root as _dwr
+        from scripts.common_utils import detect_workspace_root as _dwr_fallback
 
-        detect_workspace_root = _dwr
+        detect_workspace_root = _dwr_fallback
     except ImportError:
         detect_workspace_root = None
 
