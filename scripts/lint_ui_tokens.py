@@ -21,6 +21,7 @@ RGB_COLOR_PATTERN = re.compile(r"\brgba?\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+", re.IGN
 IGNORED_FILE_NAMES = {
     "tokens.json",
     "theme.css",
+    "toolbox-theme.css",
     "tailwind.preset.js",
     "stylelint.config.js",
     "eslint.config.js",

@@ -76,3 +76,48 @@ def test_scan_file_passes_clean_tokenized_css(tmp_path: Path) -> None:
 
     violations = lint_ui_tokens.scan_file_for_hardcoded_colors(good_css)
     assert len(violations) == 0
+
+
+def test_stylelint_config_ignores_toolbox_theme_css() -> None:
+    """Valida que stylelint.config.js ignora toolbox-theme.css (fonte real dos plugins)."""
+    root = Path(__file__).resolve().parent.parent
+    cfg = (root / "linters" / "stylelint.config.js").read_text(encoding="utf-8")
+    assert "**/toolbox-theme.css" in cfg
+    assert "toolbox-theme.css" in lint_ui_tokens.IGNORED_FILE_NAMES
+
+
+def test_eslint_config_covers_js_and_ts_and_blocks_eval() -> None:
+    """Valida cobertura de JS/TS/JSX/TSX e regras básicas de segurança em eslint.config.js."""
+    root = Path(__file__).resolve().parent.parent
+    cfg = (root / "linters" / "eslint.config.js").read_text(encoding="utf-8")
+    assert "**/*.{js,jsx,ts,tsx}" in cfg
+    assert "no-eval" in cfg
+    assert "no-restricted-syntax" in cfg
+
+
+def test_toolbox_react_tauri_skill_is_concise_and_nextjs_free() -> None:
+    """Valida que a skill toolbox-react-tauri existe, é enxuta e não carrega regras de Next.js."""
+    root = Path(__file__).resolve().parent.parent
+    skill = root / "skills" / "toolbox-react-tauri" / "SKILL.md"
+    assert skill.exists(), "skills/toolbox-react-tauri/SKILL.md deve existir"
+    content = skill.read_text(encoding="utf-8")
+    assert len(content.splitlines()) < 100
+    assert "Tauri" in content
+    lowered = content.lower()
+    for forbidden in ("next.js", "next/image", "server actions", "getserversideprops", "app router"):
+        assert forbidden not in lowered, f"Termo irrelevante de Next.js encontrado: {forbidden}"
+
+
+def test_ci_workflow_has_least_privilege_pinned_shas_and_windows_matrix() -> None:
+    """Valida endurecimento e matriz Windows/Linux em .github/workflows/ci.yml."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    ci = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "contents: read" in ci
+    assert "windows-latest" in ci
+    assert "ubuntu-latest" in ci
+    assert "run-all-tests.ps1" in ci
+    uses_refs = re.findall(r"uses:\s*([^\s]+)", ci)
+    assert uses_refs, "Workflow deve declarar actions"
+    for ref in uses_refs:
+        assert re.search(r"@[0-9a-f]{40}$", ref), f"Action não pinada por SHA completo: {ref}"
