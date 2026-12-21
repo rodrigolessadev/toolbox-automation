@@ -1,4 +1,4 @@
-﻿---
+---
 name: toolbox-orchestrator
 role: coordination
 description: Coordena o ciclo completo das issues do ecossistema Toolbox.

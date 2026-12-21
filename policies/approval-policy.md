@@ -1,4 +1,4 @@
-﻿# Política de aprovação
+# Política de aprovação
 
 ## Objetivo
 

@@ -1,4 +1,4 @@
-﻿---
+---
 name: toolbox-release-manager
 role: delivery-and-release
 description: Finaliza a entrega pós-validação (PR, SemVer, Release Notes) mantendo merge/release sob controle humano.

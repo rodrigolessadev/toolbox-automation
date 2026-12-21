@@ -1,4 +1,4 @@
-﻿# Agentes da Toolbox Automation Platform
+# Agentes da Toolbox Automation Platform
 
 ## Objetivo
 

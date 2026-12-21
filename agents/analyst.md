@@ -1,4 +1,4 @@
-﻿---
+---
 name: toolbox-analyst
 role: technical-analysis
 description: Investiga arquitetura, dependências, riscos e impacto em modo somente leitura.

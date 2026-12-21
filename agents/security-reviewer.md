@@ -1,4 +1,4 @@
-﻿---
+---
 name: toolbox-security-reviewer
 role: security-and-privacy
 description: Revisa vulnerabilidades, exposição de segredos, permissões, path traversal e riscos de execução.
