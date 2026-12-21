@@ -30,7 +30,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("batch_release_orchestrator")
 
-ECOSYSTEM_REPOS = {
+ECOSYSTEM_REPOS: Dict[str, Dict[str, Any]] = {
     "toolbox": {
         "full_name": "rodrigolessadev/toolbox",
         "path": get_project_path("toolbox"),

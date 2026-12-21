@@ -9,13 +9,18 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 
+detect_workspace_root: Optional[Callable[[], Path]] = None
 try:
-    from common_utils import detect_workspace_root
+    from common_utils import detect_workspace_root as _dwr
+
+    detect_workspace_root = _dwr
 except ImportError:
     try:
-        from scripts.common_utils import detect_workspace_root
+        from scripts.common_utils import detect_workspace_root as _dwr
+
+        detect_workspace_root = _dwr
     except ImportError:
         detect_workspace_root = None
 
