@@ -2,37 +2,31 @@
 
 ## 1. Finalidade
 
-O Graphify é utilizado no projeto `toolbox-automation` estritamente como uma camada opcional, passiva e somente leitura para análise estrutural de dependências, mapeamento de impacto pré-tarefa e auditoria de relacionamentos entre módulos, políticas, scripts e documentações.
+O **Graphify** é o **único grafo de conhecimento oficial** do ecossistema Toolbox (substituindo integralmente ferramentas concorrentes como `code-review-graph`). É utilizado localmente e em modo somente leitura para análise estrutural de dependências, mapeamento de impacto e redução de consumo de tokens.
 
 ---
 
 ## 2. Princípios Obrigatórios de Governança
 
-1. **Desativado por Padrão**: Nenhuma rotina padrão depende da execução ou presença do Graphify para funcionar normalmente.
-2. **Operação Somente Leitura**: As consultas ao grafo são informativas e não têm permissão de alterar arquivos nem instruir comandos executáveis sem supervisão humana.
-3. **Proibição de Instalação Automática**: O projeto não instalará ou atualizará pacotes Python (`pip`, `uv`, `graphifyy`) automaticamente em tempo de execução.
-4. **Proibição de Hooks e Configurações Globais**: Nenhuma modificação automática em `.git/hooks`, configurações de IDE ou prompts de agentes é permitida.
-5. **Geração Explícita (`-BuildGraph`)**: A geração ou regeneração de artefatos de grafo em `graphify-out/` exige o parâmetro explícito `-BuildGraph`.
-6. **Isolamento de Dados Sensíveis**: É estritamente vedada a indexação de `.env`, credenciais, certificados, chaves criptográficas (`*.pem`, `*.key`) ou caminhos fora do repositório.
-7. **Proibição de Serviços Externos**: Todos os dados processados permanecem estritamente no ambiente local. Nenhum grafo ou trecho de código pode ser enviado para APIs externas.
-8. **Atualização Sob Demanda (Pré-Commit / Etapa 3)**: A sincronização do grafo estrutural (`graphify update .` ou `python scripts/tb_auto.py graph`) deve ser executada exclusivamente no fechamento da implementação (Etapa 3 do fluxo oficial de 7 etapas), momentos antes do commit e da abertura do Pull Request (Etapa 4). É expressamente vedado disparar reconstruções contínuas a cada salvamento ou micro-edição intermediária de arquivos, prevenindo sobrecarga de processamento, travamentos de terminal e consumo desnecessário de tokens.
+1. **Grafo Único e Local:** Não manter grafos concorrentes nem enviar trechos de código ou grafos para APIs externas sem autorização explícita.
+2. **Operação Somente Leitura nas Consultas:** Consultas (`graphify query`, `path`, `explain`) são informativas e nunca alteram código de produto.
+3. **Proibição de Instalação Automática:** Nenhum script ou agente deve instalar ou atualizar pacotes Python (`pip`, `uv`, `graphifyy`) automaticamente em tempo de execução.
+4. **Atualização Sob Demanda (Pré-Commit / Etapa 3):** A sincronização do grafo estrutural (`graphify update .` ou `python3 scripts/tb_auto.py graph --build-graph`) deve ser executada **exclusivamente no fechamento da implementação (Etapa 3)**, momentos antes do commit e da abertura do Pull Request (Etapa 4). É expressamente vedado disparar reconstruções ou hooks de atualização (`PostToolUse`) a cada salvamento ou micro-edição intermediária.
+5. **Hooks Leves e Compatíveis:** Caso hooks de orientação (`PreToolUse` / `BeforeTool`) sejam configurados pelo usuário, devem permanecer estritamente em modo leitura/aviso e nunca disparar reindexação contínua.
+6. **Geração Explícita (`--build-graph`):** Scripts de automação exigem a flag explícita `--build-graph` para acionar `graphify update`, preservando sempre o `graphify-out/manifest.json` real (proibido sobrescrever com stubs).
+7. **Isolamento de Dados Sensíveis e Ruído:** Todo repositório deve manter `.graphifyignore` excluindo `.env*`, segredos, chaves (`*.pem`, `*.key`, `*.p12`, `*.pfx`), `config.json`, `local-projects.yaml`, `release.config.json`, `.mcp.json`, `.issues/`, `.toolbox_backup/`, `*.zip`, caches, builds e diretórios de IA (`.agents/`, `.claude/`, `.codebuddy/`, `.cursor/`, `.gemini/`, `.kiro/`, `.qoder/`).
 
 ---
 
 ## 3. Tratamento de Falhas e Resiliência
 
-Se o executável do Graphify não estiver presente, ou se a análise falhar:
-- A operação falhará de forma limpa, emitindo mensagens de diagnóstico compreensíveis.
-- O fluxo principal de tarefas (`start-task.ps1`, `resume-task.ps1`, `init-task-from-issue.ps1`) continuará operando normalmente.
-- O grafo nunca será tratado como fonte única de verdade arquitetural.
+Se o executável `graphify` não estiver presente ou `graphify-out/graph.json` estiver desatualizado:
+- Emitir diagnóstico claro sem travar o fluxo de trabalho.
+- Recorrer à busca estrutural local (`python3 scripts/tb_auto.py search`) ou leitura pontual de arquivos.
+- Nunca tratar o grafo como fonte única de verdade arquitetural.
 
 ---
 
 ## 4. Auditoria e Rastreabilidade
 
-Sempre que um grafo for gerado, o manifesto gerado deve registrar:
-- Commit Git analisado.
-- Escopo dos diretórios incluídos.
-- Padrões excluídos.
-- Data e hora UTC da geração.
-- Modo de execução (somente leitura / local).
+Cada atualização preserva o `manifest.json` gerado pelo próprio Graphify, além de manter apenas snapshots recentes (evitando acúmulo de backups antigos `YYYY-MM-DD/` em `graphify-out/`).

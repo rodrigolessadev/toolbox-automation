@@ -5,7 +5,31 @@
 .git/**
 .github/
 
-# Segredos, variáveis de ambiente e credenciais
+# Diretórios de ferramentas de IA (evita indexar cópias duplicadas de skills/regras)
+.agents/
+.agents/**
+.claude/
+.claude/**
+.codebuddy/
+.codebuddy/**
+.cursor/
+.cursor/**
+.gemini/
+.gemini/**
+.kiro/
+.kiro/**
+.qoder/
+.qoder/**
+
+# Issues locais e backups
+.issues/
+.issues/**
+.Issues/
+.Issues/**
+.toolbox_backup/
+.toolbox_backup/**
+
+# Segredos, variáveis de ambiente, credenciais e configs locais
 .env
 .env.*
 *.env
@@ -17,16 +41,29 @@ credentials/**
 *.key
 *.p12
 *.pfx
+config.json
+local-projects.yaml
+local-projects.local.yaml
+release.config.json
+.mcp.json
 
 # Saída de análise do próprio grafo (evita loop de auto-indexação)
 graphify-out/
 graphify-out/**
 
-# Caches e temporários
+# Caches, dependências, binários e temporários
+.venv/
+.venv/**
+venv/
+node_modules/
 __pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 *.pyc
 *.tmp
 *.log
+*.zip
 .agent/checkpoints/**
 .agent/requests/**
 reports/

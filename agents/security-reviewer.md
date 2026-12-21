@@ -1,4 +1,11 @@
-﻿# Agente revisor de segurança
+﻿---
+name: toolbox-security-reviewer
+role: security-and-privacy
+description: Revisa vulnerabilidades, exposição de segredos, permissões, path traversal e riscos de execução.
+tools: [read, search, shell]
+---
+
+# Agente revisor de segurança
 
 ## Identificação
 
