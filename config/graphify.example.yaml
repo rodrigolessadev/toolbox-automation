@@ -1,35 +1,59 @@
 version: 1
 
-# Integração com Graphify — Desativada por padrão
-enabled: false
+# Integração com Graphify — Ativo sob demanda (pré-commit / fim da Etapa 3)
+enabled: true
+on_demand_only: true
 
 # Diretório de saída do grafo derivado
 output_dir: "graphify-out"
 
 # Diretórios autorizados para análise estática
 allowed_dirs:
-  - "scripts"
-  - "policies"
+  - "agents"
   - "config"
-  - "evals"
   - "docs"
-  - "schemas"
+  - "evals"
+  - "linters"
+  - "policies"
   - "prompts"
+  - "schemas"
+  - "scripts"
+  - "templates"
+  - "tests"
   - "workflows"
 
 # Padrões e diretórios estritamente excluídos
 excluded_patterns:
   - ".git/**"
+  - ".github/**"
+  - ".agents/**"
+  - ".claude/**"
+  - ".codebuddy/**"
+  - ".cursor/**"
+  - ".gemini/**"
+  - ".kiro/**"
+  - ".qoder/**"
+  - ".issues/**"
+  - ".Issues/**"
+  - ".toolbox_backup/**"
+  - ".venv/**"
+  - "node_modules/**"
+  - "*.zip"
   - "**/.env"
   - "**/.env.*"
   - "**/secrets/**"
   - "**/credentials/**"
+  - "**/config.json"
+  - "**/local-projects.yaml"
+  - "**/release.config.json"
+  - "**/.mcp.json"
   - "**/*.pem"
   - "**/*.key"
   - "**/*.p12"
   - "**/*.pfx"
   - "graphify-out/**"
   - ".agent/checkpoints/**"
+  - ".agent/requests/**"
   - "reports/**"
 
 # Formato padrão do artefato gerado

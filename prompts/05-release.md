@@ -7,9 +7,9 @@ Consolidar a entrega da tarefa, estruturar a mensagem de commit vinculada à iss
 
 ## Regras Obrigatórias
 1. **Commit padronizado**: A mensagem do commit deve conter a referência explícita para fechamento da issue (ex: `feat(ui): avisos de updates para plugins e toolbox (Closes #1)`).
-2. **Atualização do Kanban**: Atualizar `.release_plugin_state\state.json` movendo a issue para `🔍 Em revisão` ou `✅ Concluído`.
-3. **Não duplicar `releases.md`**: O arquivo `releases.md` e `changelog.md` são atualizados automaticamente pelo próprio plugin `release` na etapa `[2/8]` do release. A automação deve apenas **gerar o texto das notas formatado** na resposta para o usuário colar na caixa de texto do plugin, evitando duplicar entradas manualmente no código da branch.
-4. **Relatório final**: Gerar o resumo final de entrega via `walkthrough.md`.
+2. **Entrega pós-validação**: Executar `graphify update .` (pré-commit), `git push -u origin <branch>`, `gh pr create` e mover o card no GitHub Projects para `👀 Em revisão`. Para `toolbox-release`, atualizar `"version"` em `plugin.json` na branch antes do commit.
+3. **Não duplicar `releases.md`**: Os arquivos `releases.md`/`CHANGELOG.md` são atualizados no fluxo oficial de release; forneça as notas formatadas na resposta final.
+4. **Relatório final**: Apresentar SemVer justificado, mensagem de commit, Release Notes, link do PR e próximos passos (merge, `git pull`, tag/release — que exigem aprovação humana separada).
 
 ## Saída Estruturada Obrigatória de Encerramento
 Ao concluir a implementação de qualquer issue/tarefa, a resposta final **DEVE OBRIGATORIAMENTE** fornecer os seguintes blocos prontos para cópia e uso:

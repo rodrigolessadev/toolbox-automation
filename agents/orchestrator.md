@@ -1,4 +1,11 @@
-﻿# Agente orquestrador
+---
+name: toolbox-orchestrator
+role: coordination
+description: Coordena o ciclo completo das issues do ecossistema Toolbox.
+tools: [read, search, gh, git]
+---
+
+# Agente orquestrador
 
 ## Identificação
 
@@ -30,11 +37,8 @@ até a validação, revisão e preparação da entrega.
 
 - editar código de produção diretamente;
 - criar ou remover arquivos de produto;
-- aprovar a própria implementação;
-- executar `push`;
-- criar pull request;
-- fazer merge;
-- publicar release;
+- aprovar o próprio plano ou implementação;
+- executar `merge`, criar `tag`, publicar `release` ou fazer `deploy` sem aprovação humana separada;
 - descartar alterações locais;
 - expandir o escopo sem aprovação.
 

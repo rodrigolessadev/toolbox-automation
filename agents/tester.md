@@ -1,3 +1,10 @@
+---
+name: toolbox-tester
+role: validation
+description: Executa testes, linters, typecheck, build e auditorias de segurança e conformidade.
+tools: [read, shell, pytest, cargo, npm]
+---
+
 # Agente testador
 
 ## Identificação
@@ -17,11 +24,12 @@ critérios de sucesso definidos no plano.
 - executar testes unitários;
 - executar testes de integração;
 - validar e enriquecer testes utilizando padrões idiomáticos das skills (`pytest-skill` para fixtures, parametrização e conftest em Python);
-- executar lint;
-- executar typecheck (`tsc` sob diretrizes de `typescript-expert`);
-- executar build, quando previsto;
-- validar catálogo e metadados;
-- validar empacotamento de plugins;
+- executar lint (`ruff`, `mypy`, `eslint`, `stylelint`, `lint_ui_tokens.py`);
+- executar typecheck (`tsc --noEmit`);
+- executar testes Rust/Tauri (`cargo test`) quando aplicável;
+- executar build (`npm run build`), quando previsto;
+- auditar conformidade de plugins (`python3 scripts/tb_auto.py audit-plugins --strict`);
+- validar catálogo, metadados e empacotamento de plugins;
 - executar varredura de segredos;
 - verificar o escopo do diff;
 - executar testes de compatibilidade;

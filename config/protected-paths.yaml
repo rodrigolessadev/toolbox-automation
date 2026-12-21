@@ -9,9 +9,14 @@ protected_patterns:
   - "**/*.pfx"
   - "**/secrets/**"
   - "**/credentials/**"
+  - "**/config.json"
+  - "**/local-projects.yaml"
+  - "**/local-projects.local.yaml"
+  - "**/release.config.json"
+  - "**/.mcp.json"
 
-private_plugins:
-  - "plugins/release/**"
+private_repos:
+  - "toolbox-release"
 
 rules:
   read: blocked

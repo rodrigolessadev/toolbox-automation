@@ -1,4 +1,11 @@
-﻿# Agente revisor visual
+---
+name: toolbox-visual-reviewer
+role: visual-and-accessibility
+description: Avalia consistência visual M3, temas claro/escuro, contraste, responsividade e acessibilidade.
+tools: [read, browser, screenshot]
+---
+
+# Agente revisor visual
 
 ## Identificação
 

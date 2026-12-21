@@ -2,96 +2,70 @@
 
 Ferramentas, agentes, workflows, políticas e documentação para apoiar o desenvolvimento e a manutenção dos projetos:
 
-- [Toolbox](https://github.com/rodrigolessadev/toolbox)
+- [toolbox](https://github.com/rodrigolessadev/toolbox)
 - [toolbox-plugins](https://github.com/rodrigolessadev/toolbox-plugins)
+- [toolbox-release](https://github.com/rodrigolessadev/toolbox-release)
+- [toolbox-automation](https://github.com/rodrigolessadev/toolbox-automation)
 
 Consulte o [**Tutorial de Uso Passo a Passo**](docs/tutorial-uso.md) para começar a utilizar a plataforma.
 
-## ⚡ Prompts Sugeridos e Disparo Rápido de Issues
+## ⚡ Disparo Rápido de Issues
 
-Para iniciar o desenvolvimento de uma issue, você pode enviar comandos encurtados diretamente na conversa do Antigravity:
+- **Toolbox:** `toolbox #N`
+- **Toolbox Plugins:** `plugins #N` ou `toolbox-plugins #N`
+- **Toolbox Release:** `release #N` ou `toolbox-release #N`
+- **Toolbox Automation:** `automation #N` ou `toolbox-automation #N`
 
-- **Para o Toolbox**: `toolbox #10` ou `Implementar issue #10 do toolbox`
-- **Para o Toolbox Plugins**: `plugins #4` ou `toolbox-plugins #4`
-
-### Consultar Issues Abertas via Terminal:
+### Comandos da CLI Unificada (`python3` / `uv`):
 ```bash
-# Via CLI unificada
-python scripts/tb_auto.py issues
+# Ambiente isolado
+uv venv && uv pip install -e ".[dev]"
 
-# Ou via script dedicado
-python scripts/get_issues.py
-```
-Consulte o guia completo em [`prompts/00-dispatch-issue.md`](prompts/00-dispatch-issue.md).
+# Issues abertas e verificação local
+python3 scripts/tb_auto.py issues
+python3 scripts/tb_auto.py check
 
-### Verificar Projetos Locais e Ambiente:
-```bash
-python scripts/tb_auto.py check
-```
+# Busca estrutural e empacotamento seguro (exclui caminhos protegidos)
+python3 scripts/tb_auto.py search --symbol PluginApi
+python3 scripts/tb_auto.py pack --dir ../toolbox-plugins/plugins/tarefas --output scratch/tarefas_pack.md
 
-### Análise Estrutural e Empacotamento de Contexto (Economia de Tokens):
-```bash
-# Busca precisa de símbolos sintáticos (classes, funções, imports) sem regex:
-python scripts/tb_auto.py search --symbol PluginApi
-
-# Empacotamento cirúrgico de plugin para análise com estimativa de tokens:
-python scripts/tb_auto.py pack --dir ../toolbox-plugins/plugins/tarefas --output scratch/tarefas_pack.md
+# Auditoria e UI de plugins
+python3 scripts/tb_auto.py audit-plugins --strict
+python3 scripts/tb_auto.py sync-ui --check
+python3 scripts/tb_auto.py lint-ui --dir .
 ```
 
-## Objetivo
-
-Este repositório contém a camada de automação usada pelo Antigravity para:
-
-- analisar os projetos;
-- planejar alterações;
-- implementar mudanças aprovadas;
-- executar testes;
-- revisar código;
-- revisar interfaces;
-- verificar segurança;
-- manter documentação e catálogos;
-- registrar checkpoints;
-- retomar tarefas interrompidas.
-
-## Projetos locais e Configurações
-
-As configurações locais não são versionadas. Use os arquivos de exemplo para configurar seu ambiente:
-
-- `config/local-projects.yaml` (referência: `config/local-projects.example.yaml`)
-- `config/graphify.yaml` (referência: `config/graphify.example.yaml` — integração opcional, desativada por padrão)
+Consulte [`prompts/00-dispatch-issue.md`](prompts/00-dispatch-issue.md).
 
 ## Diretórios
 
 | Diretório | Finalidade |
 |---|---|
-| `.agent` | Memória persistente, inventário e checkpoints |
-| `agents` | Agentes especializados |
-| `config` | Configurações da automação |
-| `docs` | Documentação operacional |
-| `evals` | Avaliações e testes de validação dos agentes |
-| `mcp` | Integrações e configurações de MCP |
-| `policies` | Políticas de segurança, governança e aprovação |
-| `prompts` | Prompts operacionais e modelos de disparo |
-| `schemas` | Contratos estruturados JSON Schema |
-| `scripts` | Utilitários de suporte e automação |
+| `.agent` | Memória persistente e inventário |
+| `agents` | Especificações dos agentes especializados |
+| `config` | Configurações locais e exemplos |
+| `docs` | Documentação operacional e design tokens |
+| `evals` | Avaliações PowerShell (executadas no Windows CI) |
+| `linters` | Regras compartilhadas de ESLint e Stylelint |
+| `mcp` | Guias e integrações de MCP |
+| `policies` | Políticas de segurança, aprovação e Graphify |
+| `prompts` | Prompts operacionais por etapa |
+| `schemas` | Contratos JSON Schema |
+| `scripts` | CLI e utilitários Python multiplataforma |
+| `skills` | Skills próprias do ecossistema (ex.: `toolbox-react-tauri`) |
+| `templates` | Templates oficiais de projeto/plugin |
+| `tests` | Suíte `pytest` |
 | `workflows` | Fluxos operacionais padronizados |
 
-## Princípios
+## Skills do Ecossistema
 
-- preservar compatibilidade com plugins legados;
-- trabalhar de forma incremental com baixo overhead de tokens e regras enxutas;
-- carregar diretrizes de UI sob demanda via [`docs/design-system-tokens.md`](docs/design-system-tokens.md);
-- consultar o Graphify de forma segura e somente leitura, sincronizando sob demanda apenas no encerramento da tarefa (pré-commit);
-- limitar alterações ao escopo aprovado;
-- separar análise, implementação e revisão;
-- proteger segredos e dados sensíveis;
-- exigir aprovação para ações externas ou destrutivas;
-- registrar checkpoints e pendências;
-- manter o Toolbox e o toolbox-plugins consistentes.
+- **Frontend React + Tauri (`toolbox`):** utilize [`skills/toolbox-react-tauri/SKILL.md`](skills/toolbox-react-tauri/SKILL.md) (substitui `react-best-practices` com foco enxuto em Vite + React 18 + Tauri v2).
+- **Python (`plugins`, `release`, `automation`):** utilize `pytest-skill` (pendente revisão editorial da `description` truncada e metadado `risk: unknown` no catálogo global).
+- **TypeScript (`toolbox`):** use `typescript-expert` apenas quando necessário (revisar metadado `risk: critical` no catálogo global).
 
-## Integração com Graphify (Opcional)
+## Integração com Graphify
 
-A integração com o Graphify é **somente leitura por padrão** e estritamente opcional.
-- **Análise de Impacto**: `python scripts/tb_auto.py graph --impact-analysis --target-file <caminho>`
-- **Geração Explícita de Grafo**: `python scripts/tb_auto.py graph --build-graph`
-- **Governança**: consulte [`policies/graphify-policy.md`](policies/graphify-policy.md).
+O **`graphify`** é o único grafo oficial do ecossistema, atualizado **sob demanda exclusivamente no pré-commit (fim da Etapa 3)**:
+- **Análise de impacto (somente leitura):** `python3 scripts/tb_auto.py graph --impact-analysis --target-file <caminho>`
+- **Atualização explícita:** `python3 scripts/tb_auto.py graph --build-graph` (ou `graphify update .`)
+- **Governança:** [`policies/graphify-policy.md`](policies/graphify-policy.md).

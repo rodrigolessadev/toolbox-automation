@@ -26,6 +26,7 @@ export default {
   },
   ignoreFiles: [
     '**/theme.css',
+    '**/toolbox-theme.css',
     '**/tokens.json',
     '**/dist/**',
     '**/node_modules/**'

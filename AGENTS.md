@@ -6,126 +6,93 @@ Este arquivo orienta o assistente de IA na interpretação e execução das inst
 
 ## ⚡ Gatilhos Rápidos de Disparo de Issues
 
-Sempre que o usuário enviar mensagens nos formatos simplificados abaixo, interprete-as imediatamente como uma instrução formal de implementação de issue:
+Interprete mensagens nos formatos abaixo como instrução formal de implementação de issue:
 
-### Padrões Reconhecidos:
-1. **`toolbox #N`** ou **`toolbox #<numero>`**:
-   - **Projeto**: `toolbox` (`${WORKSPACE_ROOT}/toolbox`, repositório `rodrigolessadev/toolbox`).
-   - **Ação**: Buscar detalhes da issue `#N` via GitHub CLI (`gh issue view N -R rodrigolessadev/toolbox`), criar plano de implementação, aguardar aprovação e executar o ciclo de vida completo.
-
-2. **`plugins #N`** ou **`toolbox-plugins #N`**:
-   - **Projeto**: `toolbox-plugins` (`${WORKSPACE_ROOT}/toolbox-plugins`, repositório `rodrigolessadev/toolbox-plugins`).
-   - **Ação**: Buscar detalhes da issue `#N` via GitHub CLI (`gh issue view N -R rodrigolessadev/toolbox-plugins`), criar plano de implementação, aguardar aprovação e executar o ciclo de vida completo.
-
-3. **`release #N`** ou **`toolbox-release #N`**:
-   - **Projeto**: `toolbox-release` (`${WORKSPACE_ROOT}/toolbox-release`, repositório `rodrigolessadev/toolbox-release`).
-   - **Ação**: Buscar detalhes da issue `#N` via GitHub CLI (`gh issue view N -R rodrigolessadev/toolbox-release`), criar plano de implementação, aguardar aprovação e executar o ciclo de vida completo.
-
-4. **`automation #N`** ou **`toolbox-automation #N`**:
-   - **Projeto**: `toolbox-automation` (`${WORKSPACE_ROOT}/toolbox-automation`, repositório `rodrigolessadev/toolbox-automation`).
-   - **Ação**: Buscar detalhes da issue `#N` via GitHub CLI (`gh issue view N -R rodrigolessadev/toolbox-automation`), criar plano de implementação, aguardar aprovação e executar o ciclo de vida completo.
+1. **`toolbox #N`**: `toolbox` (`${WORKSPACE_ROOT}/toolbox`, `rodrigolessadev/toolbox`).
+2. **`plugins #N`** ou **`toolbox-plugins #N`**: `toolbox-plugins` (`${WORKSPACE_ROOT}/toolbox-plugins`, `rodrigolessadev/toolbox-plugins`).
+3. **`release #N`** ou **`toolbox-release #N`**: `toolbox-release` (`${WORKSPACE_ROOT}/toolbox-release`, `rodrigolessadev/toolbox-release`).
+4. **`automation #N`** ou **`toolbox-automation #N`**: `toolbox-automation` (`${WORKSPACE_ROOT}/toolbox-automation`, `rodrigolessadev/toolbox-automation`).
 
 ---
 
 ## 🔄 Fluxo Obrigatório de Execução
 
 1. **Diagnóstico & Planejamento Prévio (Card em 🎯 A Fazer)**:
-   - Inspecionar a issue no GitHub no respectivo repositório (`gh issue view`).
-   - Analisar a arquitetura sem alterar código de produção e sem criar branch antecipadamente.
+   - Inspecionar a issue via `gh issue view N -R rodrigolessadev/<repo>`.
+   - Analisar a arquitetura sem alterar código nem criar branch antecipadamente.
    - Gerar `implementation_plan.md` e **aguardar aprovação explícita do usuário**.
 
-2. **Movimentação no Quadro & Criação de Branch (MANDATÓRIO ANTES DE EDITAR CÓDIGO)**:
-   - Imediatamente após a aprovação do plano, mover a issue no GitHub Projects para **🛠 Em andamento**.
-   - **NUNCA** editar arquivos ou commitar diretamente na branch `main`.
-   - Criar e alternar para a branch de trabalho dedicada:
-     `git checkout -b <tipo>/<slug-da-tarefa>-<issue_number>` (ex: `feat/logon-aws-one-click-connect-69` ou `fix/login-params-67`).
+2. **Movimentação no Quadro & Criação de Branch**:
+   - Após aprovação do plano, mover a issue no GitHub Projects para **🛠 Em andamento**.
+   - **NUNCA** editar ou commitar diretamente na `main`.
+   - Criar branch dedicada no padrão oficial:
+     `git checkout -b feat/issue-<num>-<slug>` ou `git checkout -b fix/issue-<num>-<slug>`.
 
 3. **Implementação & Qualidade de Código**:
-   - Aplicar alterações respeitando os tokens de design do Toolbox, contraste visual rigoroso e contratos do projeto.
-   - **Diretrizes Técnicas de Skills Obrigatórias**:
-     - No **`toolbox` (Frontend React)**: Consultar a skill `react-best-practices` para eliminar waterfalls assíncronos (`async-defer-await`, `async-parallel`), otimizar tamanho de bundle e gerenciar ciclo de re-renders de forma performática.
-     - No **`toolbox` (TypeScript)**: Consultar a skill `typescript-expert` para contratos estritos de tipos, ausência de `any`, tipagem modular de IPC/Tauri e adaptação correta ao tooling.
-     - No **`toolbox-plugins`**, **`toolbox-release`** e **`toolbox-automation` (Python)**: Consultar a skill `pytest-skill` para estruturar testes unitários e de integração com fixtures idiomáticas, conftest desacoplado, mocks assertivos e parametrização.
+   - Seguir os tokens de design do Toolbox, contraste rigoroso e contratos do projeto.
+   - **Skills recomendadas**:
+     - `toolbox` (Frontend React + TS + Tauri): `toolbox-react-tauri` (evitar waterfalls, tipagem estrita, IPC seguro, sem regras de Next.js) e `typescript-expert` quando necessário.
+     - Python (`toolbox-plugins`, `toolbox-release`, `toolbox-automation`): `pytest-skill` (fixtures, parametrização, isolamento em `tmp_path`).
 
 4. **Validação Automatizada**:
-   - No `toolbox`: `cargo test` + `npm run build` (validando integridade de compilação Rust e typecheck/bundle TypeScript/React).
-   - No `toolbox-plugins`: `pytest` (adotando os padrões de fixtures e isolamento de `pytest-skill`) + validação de contratos/schemas.
-   - No `toolbox-release`: `pytest`.
-   - No `toolbox-automation`: `pytest` (validação de paridade cross-platform, integridade de documentação e linters de UI).
+   - `toolbox`: `cargo test`, `npm run build` (`tsc` + `vite build`), e lint/testes frontend quando configurados.
+   - `toolbox-plugins`: `pytest` (focado no plugin + `test_all_plugins_integrity.py`) e auditoria de conformidade.
+   - `toolbox-release`: `pytest`.
+   - `toolbox-automation`: `pytest tests/ -v` (e `evals/run-all-tests.ps1` no Windows).
 
-5. **Entrega, Push & Abertura de Pull Request (Executado pelo Agente)**:
-   - Commitar as mudanças na branch da feature com mensagem semântica e referência `(Closes #N)`.
-   - Fazer `git push -u origin <branch>`.
-   - Abrir o Pull Request via GitHub CLI (`gh pr create`).
-   - Atualizar o status da issue no GitHub Projects para **👀 Em revisão**.
-   - **NUNCA** criar tags de release locais ou remotas antes do merge da PR na branch `main`.
+5. **Entrega Automática Pós-Aprovação (Commit, Push, PR & Card)**:
+   - Com a aprovação prévia do plano, o agente executa automaticamente após validação verde:
+     - Commit semântico com referência `(Closes #N)`.
+     - `git push -u origin <branch>`.
+     - `gh pr create` com resumo, mudanças e validação.
+     - Mover o card no GitHub Projects para **👀 Em revisão**.
+   - **Aprovação humana obrigatória separada:** `merge`, criação de `tag`, publicação de `release`, `deploy` e ações destrutivas.
+   - **Regra para `toolbox-release`**: atualizar `"version"` no `plugin.json` na branch antes do commit/PR.
 
-6. **Geração Obrigatória de Dados de Publicação (Release Notes & Nova Versão SemVer)**:
-   - **SEMPRE** que finalizar a implementação e abrir a PR, gerar e apresentar obrigatoriamente:
-     1. **Nova Versão SemVer** do componente (Toolbox, Plugin ou Módulo), devidamente calculada e justificada (Major/Minor/Patch).
-     2. **Notas da Versão (Release Notes)** completas em formato Markdown prontas para publicação (destacando novas funcionalidades, melhorias de UX, correções e estabilidade).
-     3. **Link da Pull Request** aberta.
-     4. **Próximos passos objetivos** para o usuário realizar o merge e acionar a publicação.
-   - Entregar sempre: Nova versão (SemVer), mensagem de commit, bloco de notas do release, link do PR e **Lista Detalhada dos Próximos Passos a Serem Realizados**.
-   - **Regra para `toolbox-release`**: Como o `toolbox-release` é de uso interno/local e não é publicado no marketplace, o agente deve atualizar o `plugin.json` (`"version"`) com a versão sugerida antes de comitar.
-   - Deixar para o usuário apenas: Aprovação/Merge do PR, `git checkout main && git pull` e execução do workflow de release/publicação.
+6. **Dados Obrigatórios de Encerramento**:
+   - Entregar sempre: **Nova versão SemVer** (justificada), **mensagem de commit**, **Release Notes** em Markdown, **link da Pull Request** e **próximos passos** objetivos para o usuário (merge, `git pull` e publicação).
 
 ---
 
 ## 🛠️ Utilitários de Automação Multiplataforma (`scripts/`)
 
-O repositório `toolbox-automation` fornece utilitários em Python 3 puro e uma CLI unificada (`tb_auto.py`), compatíveis com Linux, macOS e Windows:
+Utilize a CLI unificada (`python3 scripts/tb_auto.py` ou via `uv run`):
 
-- **Verificação de Projetos Locais**: `python scripts/tb_auto.py check`
-- **Consulta de Issues Abertas**: `python scripts/tb_auto.py issues [--project <repo>]`
-- **Inicialização de Tarefa**: `python scripts/tb_auto.py init-task --repo <repo> --issue <num>`
-- **Scaffolding de Novo Plugin**: `python scripts/tb_auto.py scaffold <nome> --type plugin-pywebview`
-- **Governança do Graphify**: `python scripts/tb_auto.py graph [--impact-analysis --target-file <path>]`
-
-> [!TIP]
-> Os agentes devem sempre priorizar a invocação direta desses utilitários via `python scripts/...` em vez de comandos legados do PowerShell ou scripts ad-hoc no terminal.
+- **Projetos locais:** `python3 scripts/tb_auto.py check`
+- **Issues abertas:** `python3 scripts/tb_auto.py issues [--project <repo>]`
+- **Iniciar tarefa:** `python3 scripts/tb_auto.py init-task --repo <repo> --issue <num>`
+- **Scaffold de plugin:** `python3 scripts/tb_auto.py scaffold <nome> --type plugin-pywebview`
+- **Graphify seguro:** `python3 scripts/tb_auto.py graph [--repo <path>] [--impact-analysis --target-file <path>]`
+- **Auditoria / UI:** `python3 scripts/tb_auto.py audit-plugins [--strict]`, `sync-ui [--check]`, `lint-ui`
+- **Busca / Contexto:** `python3 scripts/tb_auto.py search`, `python3 scripts/tb_auto.py pack --dir <path>`
 
 ---
 
 ## 🏷️ Taxonomia Oficial de Issues
 
-Ao criar ou categorizar issues nos repositórios do ecossistema, utilizar os 4 tipos oficiais:
-- 🚀 **Feature** (`tipo: feature`): Novas funcionalidades, novos plugins ou novas ferramentas.
-- 🐛 **Bug** (`tipo: bug`): Correções de erros, bugs ou comportamentos inesperados.
-- ♻️ **Refactor** (`tipo: refactor`): Melhorias de código, reestruturações visuais ou migrações de arquitetura.
-- ⚙️ **Infra** (`tipo: infra`): Workflows de CI/CD, automações de build/release, documentação interna.
+- 🚀 **Feature** (`tipo: feature`): novas funcionalidades, plugins ou ferramentas.
+- 🐛 **Bug** (`tipo: bug`): correções de erros ou comportamentos inesperados.
+- ♻️ **Refactor** (`tipo: refactor`): melhorias estruturais, refatorações visuais ou arquiteturais.
+- ⚙️ **Infra** (`tipo: infra`): CI/CD, automações de build/release, segurança e docs internas.
 
 ---
 
-## 🌐 Diretrizes de Frontend & Design System dos Plugins (`pywebview`)
+## 🌐 Frontend & Design System (`pywebview`)
 
-Todos os plugins com interface gráfica adotam a arquitetura **`pywebview`** (HTML5/CSS3/JavaScript no frontend + Python 3 no backend).
-
-### Regras Mandatórias de Interface:
-1. **Autossuficiência de Assets Web:** Toda pasta `ui/` do plugin deve conter seus próprios arquivos locais (`toolbox-theme.css`, `style.css`, `icons.js`, `app.js`, `index.html`). É **terminantemente proibido** usar caminhos relativos externos (`../../shared/...`).
-2. **Garantia de Contraste e Tokens Oficiais:** Respeitar o tema Dark Mode com contraste estrito em todos os inputs e textos.
-3. **Especificação Completa de Design Tokens e Componentes:**
-   - Em tarefas que envolvam desenvolvimento ou ajuste de interface gráfica, consulte obrigatoriamente o guia canônico:
-   👉 [`docs/design-system-tokens.md`](docs/design-system-tokens.md)
+- **Autossuficiência de Assets Web:** cada `ui/` deve conter seus arquivos locais (`toolbox-theme.css`, `style.css`, `icons.js`, `app.js`, `index.html`). Proibido usar caminhos relativos externos (`../../shared/...`).
+- **Tokens e Contraste:** consulte sob demanda [`docs/design-system-tokens.md`](docs/design-system-tokens.md).
 
 ---
 
 ## 🔍 Governança Sob Demanda do Graphify (Pré-Commit)
 
-A atualização do grafo de conhecimento via `graphify update .` (ou `python scripts/tb_auto.py graph`):
-- Deve ser executada **sob demanda**, exclusivamente no encerramento da **Etapa 3** antes do commit final.
-- É **expressamente vedado** rodar a sincronização a cada edição intermediária de arquivos.
-- Consulte [`policies/graphify-policy.md`](policies/graphify-policy.md) para detalhes de isolamento e segurança.
+- **`graphify` é o único grafo oficial do ecossistema.**
+- A sincronização (`graphify update .` ou `python3 scripts/tb_auto.py graph --build-graph`) deve ser executada **exclusivamente no encerramento da Etapa 3 (pré-commit)** — nunca a cada edição intermediária.
+- Consulte [`policies/graphify-policy.md`](policies/graphify-policy.md).
 
 ---
 
-## 🗄️ Persistência de Dados em Plugins: SQLite Central (Abordagem B)
+## 🗄️ Persistência de Dados: SQLite Central (Abordagem B)
 
-Conforme as diretrizes arquiteturais consolidadas nas issues **Toolbox #96 e #97**:
-1. **Banco Único Central:** Toda e qualquer persistência relacional ou estruturada de dados em plugins DEVE residir no banco de dados SQLite central do ecossistema:
-   - **Windows:** `%APPDATA%\com.toolbox.desktop\toolbox.db`
-   - **Linux / macOS:** `~/.toolbox/toolbox.db`
-2. **Proibição de Bases Isoladas:** É **terminantemente proibido** criar arquivos de banco de dados isolados (`.db`, `.sqlite`) nos diretórios dos plugins ou em pastas divergentes.
-3. **Uso de Utilitário Compartilhado:** Plugins em Python devem invocar `from shared.db_utils import get_central_db_path`.
-4. **Namespacing Obrigatório:** Todas as tabelas criadas por um plugin devem conter o prefixo identificador do plugin (ex.: `<plugin_id>_<tabela>`, `safe_entries`).
-
+- **Banco único central:** `%APPDATA%\com.toolbox.desktop\toolbox.db` (Windows) ou `~/.toolbox/toolbox.db` (Linux/macOS).
+- Proibido criar `.db`/`.sqlite` isolados por plugin. Use `from shared.db_utils import get_central_db_path` e prefixe tabelas com `<plugin_id>_<tabela>`.

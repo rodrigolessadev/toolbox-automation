@@ -1,4 +1,11 @@
-﻿# Agente analista
+---
+name: toolbox-analyst
+role: technical-analysis
+description: Investiga arquitetura, dependências, riscos e impacto em modo somente leitura.
+tools: [read, search, graphify, git, gh]
+---
+
+# Agente analista
 
 ## Identificação
 
@@ -84,8 +91,9 @@ A saída deverá informar:
 - descobrir dependência fora do escopo;
 - não conseguir identificar o contrato afetado;
 - houver risco de incompatibilidade não documentado;
-- a tarefa exigir alteração destrutiva;
-- o Graphify não estiver disponível para uma análise que dependa dele.
+- a tarefa exigir alteração destrutiva.
+
+> Se o `graphify` não estiver disponível ou estiver desatualizado, registre o aviso e recorra a `python3 scripts/tb_auto.py search` ou leitura direta sem bloquear o fluxo.
 
 ## Próximo agente
 

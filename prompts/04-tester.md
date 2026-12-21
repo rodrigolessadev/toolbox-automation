@@ -7,9 +7,10 @@ Executar testes de compilação, testes unitários, testes de conformidade e int
 
 ## Regras Obrigatórias
 1. **Verificação de sintaxe, compilação e testes**:
-   - Para Python (plugins, release, automação): `pytest -v` (estruturado segundo `pytest-skill`) e `python -m py_compile <arquivos>`
-   - Para Rust/Tauri e Frontend (Toolbox): `cargo test` e `npm run build` (validando typecheck TypeScript e integridade de bundle)
-2. **Suíte de segurança e conformidade**: Executar `pytest` em testes de integridade/linters e `powershell -ExecutionPolicy Bypass -File evals/test-*.ps1` quando aplicável.
+   - Para Python (plugins, release, automação): `pytest -v` (estruturado segundo `pytest-skill`), `ruff check` e `mypy` quando configurados
+   - Para Rust/Tauri e Frontend (Toolbox): `cargo test`, `npm run build` (`tsc` + `vite build`), e lint/testes frontend quando configurados
+   - Para Plugins: `python3 scripts/tb_auto.py audit-plugins --strict` e `python3 scripts/tb_auto.py sync-ui --check`
+2. **Suíte cross-platform e paridade**: No Windows, executar também `pwsh -File evals/run-all-tests.ps1` quando aplicável.
 3. **Não alterar código de produto**: Se um teste falhar, relate o erro e aponte a falha para nova rodada de implementação; não modifique o código silenciosamente.
 
 ## Saída Esperada
